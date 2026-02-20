@@ -14,14 +14,25 @@ import tagsRoutes from "./src/routes/tags.js";
 import { getMe } from "./src/routes/me.ts";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./src/utils/auth.ts";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 const PORT = process.env.PORT || 5000;
 
 const app = express();
 
+app.use(helmet());
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+});
+
+app.use("/api", limiter);
+
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: process.env.FRONTEND_URL,
     credentials: true,
   }),
 );
@@ -30,7 +41,7 @@ app.use(
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
 /** Global Middlewares */
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 
 /** API Routes */
 app.use("/api/me", authMiddleware, getMe);
