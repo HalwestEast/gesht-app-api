@@ -642,7 +642,7 @@ export const removeTripMember = async (
       actorId: userId,
       type: "trip_member_removed",
       entityType: "trip",
-      entityId: tripId,
+      entityId: String(tripId),
       isRead: false,
     });
 

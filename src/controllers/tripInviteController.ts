@@ -42,7 +42,7 @@ export const sendInvite = async (
 ) => {
   const req = request;
   const tripId = Number(req.params.tripId);
-  const { invitedUserId } = req.body;
+  const invitedUserId = String(req.body.invitedUserId);
   const inviterId = String(req.userId);
 
   try {
@@ -95,7 +95,7 @@ export const sendInvite = async (
         actorId: inviterId,
         type: "trip_invite",
         entityType: "trip_invitation",
-        entityId: newInvite.id,
+        entityId: String(newInvite.id),
         isRead: false,
       });
 
@@ -198,7 +198,7 @@ export const respondInvite = async (
                 type: "trip_member_joined",
                 entityType: "trip",
                 actorId: userId,
-                entityId: invite.tripId,
+                entityId: String(invite.tripId),
                 isRead: false,
               })),
           );
@@ -213,7 +213,7 @@ export const respondInvite = async (
           and(
             eq(notifications.recipientId, userId),
             eq(notifications.entityType, "trip_invitation"),
-            eq(notifications.entityId, inviteId),
+            eq(notifications.entityId, String(inviteId)),
           ),
         );
 
