@@ -1,0 +1,135 @@
+import { db } from "../lib/index.ts";
+import { comments } from "../db/schema/comments.ts";
+import { tripMembers } from "../db/schema/tripMembers.ts";
+import { successResponse, errorResponse } from "../utils/responses.ts";
+import type { AuthenticatedRequest } from "../middleware/authMiddleware.ts";
+import type { Response } from "express";
+import { eq, and } from "drizzle-orm";
+
+// Helper: check if user is member of a trip
+async function isTripMember(userId: string, tripId: number) {
+  const member = await db.query.tripMembers.findFirst({
+    where: (tm, { eq }) => and(eq(tm.userId, userId), eq(tm.tripId, tripId)),
+  });
+  return !!member;
+}
+
+// POST /trips/:tripId/comments
+export const createComment = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const tripId = Number(req.params.tripId);
+
+  const userId = String(req.userId);
+  const { content } = req.body as { content: string };
+
+  if (!tripId || Number.isNaN(tripId)) {
+    return errorResponse(res, 400, "Invalid tripId");
+  }
+  if (!content || !content.trim())
+    return errorResponse(res, 400, "Content is required");
+
+  if (!(await isTripMember(userId, tripId))) {
+    return errorResponse(res, 403, "User is not a member of this trip");
+  }
+
+  try {
+    const [newComment] = await db
+      .insert(comments)
+      .values({
+        tripId,
+        content,
+        authorId: userId,
+      })
+      .returning();
+
+    return successResponse(res, newComment, "Comment created");
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to create comment");
+  }
+};
+
+// GET /trips/:tripId/comments
+export const getTripComments = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const tripId = Number(req.params.tripId);
+  const userId = String(req.userId);
+
+  if (!(await isTripMember(userId, tripId))) {
+    return errorResponse(res, 403, "User is not a member of this trip");
+  }
+
+  try {
+    const tripComments = await db.query.comments.findMany({
+      where: (c, { eq }) => eq(c.tripId, tripId),
+      with: { author: true, mentions: true },
+    });
+
+    return successResponse(res, tripComments);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to fetch comments");
+  }
+};
+
+// PUT /comments/:commentId
+export const updateComment = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const commentId = Number(req.params.commentId);
+  const userId = String(req.userId);
+  const { content } = req.body as { content: string };
+
+  console.log("Updating comment:", { commentId, userId, content }); // ← Add this
+
+  if (!content || !content.trim())
+    return errorResponse(res, 400, "Content is required");
+
+  try {
+    const [updatedComment] = await db
+      .update(comments)
+      .set({ content, updatedAt: new Date() })
+      .where(and(eq(comments.id, commentId), eq(comments.authorId, userId)))
+      .returning();
+
+    console.log("Update result:", updatedComment); // ← Add this
+
+    if (!updatedComment)
+      return errorResponse(res, 404, "Comment not found or not authorized");
+
+    return successResponse(res, updatedComment, "Comment updated");
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to update comment");
+  }
+};
+
+// DELETE /comments/:commentId
+export const deleteComment = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const commentId = Number(req.params.commentId);
+  const userId = String(req.userId);
+
+  try {
+    const result = await db
+      .delete(comments)
+      .where(and(eq(comments.id, commentId), eq(comments.authorId, userId)))
+      .returning();
+
+    if (result.length === 0) {
+      return errorResponse(res, 404, "Comment not found or not authorized");
+    }
+
+    return successResponse(res, null, "Comment deleted");
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to delete comment");
+  }
+};
