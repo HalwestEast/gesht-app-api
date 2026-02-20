@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tsx watch --env-file .env index.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "tsx index.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -29,7 +29,8 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.3",
-    "zod": "^4.1.11"
+    "zod": "^4.1.11",
+    "tsx": "^4.20.6"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -39,7 +40,6 @@
     "@types/node": "^24.6.2",
     "@types/pg": "^8.15.5",
     "drizzle-kit": "^0.31.5",
-    "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   }
 }
