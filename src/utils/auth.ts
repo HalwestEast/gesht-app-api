@@ -10,7 +10,7 @@ export const auth = betterAuth({
   trustedOrigins: ["http://localhost:3000", "http://localhost:5000"],
   advanced: {
     defaultCookieAttributes: {
-      domain: isProduction ? ".yourdomain.com" : "localhost",
+      domain: isProduction ? process.env.API_URL : "localhost",
       sameSite: isProduction ? "none" : "lax",
       secure: isProduction ? true : undefined,
     },
