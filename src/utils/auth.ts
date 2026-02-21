@@ -9,15 +9,19 @@ export const auth = betterAuth({
 
   emailAndPassword: { enabled: true },
 
-  trustedOrigins: ["http://localhost:3000", "http://localhost:5000"],
+  trustedOrigins: [
+    "http://localhost:3000",
+    "http://localhost:5000",
+    process.env.API_URL!,
+  ],
 
   session: {
     name: "better-auth.session_token",
     maxAge: 60 * 60 * 24 * 7,
-    freshAge: 60 * 60, 
+    freshAge: 60 * 60,
     cookieAttributes: {
       httpOnly: true,
-      secure: isProduction, 
+      secure: isProduction,
       sameSite: isProduction ? "none" : "lax",
       path: "/",
     },
