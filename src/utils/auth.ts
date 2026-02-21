@@ -8,15 +8,11 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
   emailAndPassword: { enabled: true },
   trustedOrigins: ["http://localhost:3000", "http://localhost:5000"],
-  session: {
-    cookieName: "better-auth.session_token",
-    maxAge: 60 * 60 * 24 * 7,
-    freshAge: 60 * 60,
-    cookieAttributes: {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      path: "/",
+  advanced: {
+    defaultCookieAttributes: {
+      domain: isProduction ? ".yourdomain.com" : "localhost",
+      sameSite: isProduction ? "none" : "lax",
+      secure: isProduction ? true : undefined,
     },
   },
 });
