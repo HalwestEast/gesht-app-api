@@ -16,6 +16,8 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./src/utils/auth.ts";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { createRouteHandler } from "uploadthing/express";
+import { uploadRouter } from "./src/uploadthing.ts";
 
 const PORT = process.env.PORT || 5000;
 
@@ -42,6 +44,13 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 
 /** Global Middlewares */
 app.use(express.json({ limit: "10kb" }));
+
+app.use(
+  "/api/uploadthing",
+  createRouteHandler({
+    router: uploadRouter,
+  }),
+);
 
 /** API Routes */
 app.use("/api/me", authMiddleware, getMe);

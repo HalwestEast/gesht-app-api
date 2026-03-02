@@ -29,8 +29,9 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.16.3",
-    "zod": "^4.1.11",
-    "tsx": "^4.20.6"
+    "tsx": "^4.20.6",
+    "uploadthing": "^7.7.4",
+    "zod": "^4.1.11"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
