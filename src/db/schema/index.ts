@@ -8,3 +8,4 @@ export * from "./tags.ts";
 export * from "./comments.ts";
 export * from "./tripsDiary.ts";
 export * from "./removedTrips.ts";
+export * from "./tripImages.ts";

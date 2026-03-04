@@ -7,6 +7,7 @@ import { authMiddleware } from "./src/middleware/authMiddleware.js";
 import tripsRouter from "./src/routes/trips.js";
 import tripInvitationsRouter from "./src/routes/tripInvite.js";
 import followRouter from "./src/routes/follow.js";
+import tripImagesRouter from "./src/routes/tripImages.js";
 import discoverUsers from "./src/routes/users.js";
 import notificationsRoutes from "./src/routes/notificationsRouter.js";
 import commentsRouter from "./src/routes/commentsRouter.ts";
@@ -17,7 +18,7 @@ import { auth } from "./src/utils/auth.ts";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { createRouteHandler } from "uploadthing/express";
-import { uploadRouter } from "./src/uploadthing.ts";
+import { uploadRouter } from "./src/lib/uploadthing.ts";
 
 const PORT = process.env.PORT || 5000;
 
@@ -55,6 +56,7 @@ app.use(
 /** API Routes */
 app.use("/api/me", authMiddleware, getMe);
 app.use("/api", authMiddleware, commentsRouter);
+app.use("/api", authMiddleware, tripImagesRouter);
 app.use("/api/trips", tagsRoutes);
 app.use("/api", authMiddleware, tripInvitationsRouter);
 app.use("/api/users", authMiddleware, followRouter);

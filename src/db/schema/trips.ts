@@ -12,6 +12,7 @@ import { relations } from "drizzle-orm/relations";
 import { user } from "./user.ts";
 import { tripMembers } from "./tripMembers.ts";
 import { tripsToTags } from "./tags.ts";
+import { tripImages } from "./tripImages.ts";
 
 export const tripStatusEnum = pgEnum("trip_status", [
   "planning",
@@ -46,4 +47,5 @@ export const tripsRelations = relations(trips, ({ one, many }) => ({
   }),
   members: many(tripMembers),
   tripsToTags: many(tripsToTags),
+  images: many(tripImages),
 }));

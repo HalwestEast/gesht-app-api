@@ -1,12 +1,14 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../lib/index.ts";
+import { bearer } from "better-auth/plugins";
 
 const isProduction = process.env.NODE_ENV === "production";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
   emailAndPassword: { enabled: true },
+  plugins: [bearer()],
   session: {
     cookieCache: {
       enabled: true,

@@ -73,6 +73,7 @@ export const getTrips = async (
                 name: true,
                 email: true,
                 createdAt: true,
+                image: true,
               },
             },
           },
@@ -198,10 +199,22 @@ export const getTripById = async (
         members: {
           with: {
             user: {
-              columns: { id: true, name: true, email: true, createdAt: true },
+              columns: {
+                id: true,
+                name: true,
+                email: true,
+                createdAt: true,
+                image: true,
+              },
             },
           },
           columns: { id: true, role: true },
+        },
+        images: {
+          with: {
+            uploader: { columns: { id: true, name: true, image: true } },
+          },
+          orderBy: (img, { desc }) => [desc(img.createdAt)],
         },
       },
       where: (trips, { eq }) => eq(trips.id, tripId),
