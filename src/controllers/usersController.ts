@@ -36,3 +36,49 @@ export const discoverUsers = async (
     return errorResponse(res, 500, "Failed to fetch users");
   }
 };
+
+/** GET /users/find?username=:username - Find a specific user by exact username */
+export const findUserByUsername = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const userId = String(req.userId);
+  const { username } = req.query;
+
+  if (!username || typeof username !== "string") {
+    return errorResponse(res, 400, "Username is required");
+  }
+
+  try {
+    const foundUser = await db.query.user.findFirst({
+      where: (u, { eq }) => eq(u.username, username.trim().toLowerCase()),
+    });
+
+    if (!foundUser) {
+      return errorResponse(res, 404, "User not found");
+    }
+
+    if (foundUser.id === userId) {
+      return errorResponse(res, 400, "Cannot search for yourself");
+    }
+
+    const follow = await db.query.follows.findFirst({
+      where: (f, { eq, and }) =>
+        and(eq(f.followerId, userId), eq(f.followingId, foundUser.id)),
+    });
+
+    return successResponse(res, {
+      data: {
+        id: foundUser.id,
+        name: foundUser.name,
+        username: foundUser.username,
+        image: foundUser.image,
+        createdAt: foundUser.createdAt,
+        isFollowing: !!follow,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to find user");
+  }
+};

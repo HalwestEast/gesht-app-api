@@ -1,7 +1,5 @@
 import { relations } from "drizzle-orm";
 import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
-import { trips } from "./trips.ts";
-import { tripMembers } from "./tripMembers.ts";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -14,6 +12,8 @@ export const user = pgTable("user", {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  username: text("username").unique(),
+  displayUsername: text("display_username"),
 });
 
 export const session = pgTable(
@@ -92,9 +92,4 @@ export const accountRelations = relations(account, ({ one }) => ({
     fields: [account.userId],
     references: [user.id],
   }),
-}));
-
-export const usersRelations = relations(user, ({ many }) => ({
-  createdTrips: many(trips, { relationName: "creator" }),
-  tripMembers: many(tripMembers),
 }));
