@@ -16,7 +16,15 @@ export const getFollowing = async (
     const following = await db.query.follows.findMany({
       where: (f, { eq }) => eq(f.followerId, userId),
       with: {
-        followingUser: { columns: { id: true, name: true, email: true } },
+        followingUser: {
+          columns: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+            username: true,
+          },
+        },
       },
     });
 

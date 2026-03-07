@@ -24,7 +24,6 @@ export const getTrips = async (
     const userTrips = await db.query.trips.findMany({
       where: (t, { eq, ne, or, and, exists, notExists, isNull }) =>
         and(
-          // User is creator or member
           or(
             eq(t.createdBy, userId),
             exists(
@@ -39,9 +38,7 @@ export const getTrips = async (
                 ),
             ),
           ),
-          // Trip not soft-deleted
           isNull(t.deletedAt),
-          // Trip not in removed_trips for this user
           notExists(
             db
               .select()
@@ -53,7 +50,6 @@ export const getTrips = async (
                 ),
               ),
           ),
-          // Trip not in diary for this user
           notExists(
             db
               .select()
