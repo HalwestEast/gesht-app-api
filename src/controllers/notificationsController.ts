@@ -22,7 +22,7 @@ export const getNotifications = async (
       where: (n, { eq }) => eq(n.recipientId, userId),
       with: {
         actor: {
-          columns: { id: true, name: true },
+          columns: { id: true, name: true, image: true },
         },
       },
       orderBy: (n, { desc }) => [desc(n.createdAt)],
