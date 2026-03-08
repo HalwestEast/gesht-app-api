@@ -15,7 +15,6 @@ export const auth = betterAuth({
       maxAge: 60 * 5,
     },
   },
-
   trustedOrigins: [
     "http://localhost:3000",
     "http://localhost:5000",
@@ -23,9 +22,10 @@ export const auth = betterAuth({
   ],
   advanced: {
     defaultCookieAttributes: {
-      domain: isProduction ? process.env.API_URL : "localhost",
       sameSite: isProduction ? "none" : "lax",
-      secure: isProduction ? true : undefined,
+      secure: isProduction ? true : false,
+      httpOnly: true,
+      path: "/",
     },
   },
 });

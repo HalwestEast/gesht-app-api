@@ -11,25 +11,15 @@ export const calculateTripStatus = (
 ): DerivedTripStatus => {
   const now = new Date();
 
-  if (cancelledAt) {
-    return "cancelled";
-  }
+  if (cancelledAt) return "cancelled";
+  if (!startDate || !endDate) return "planning";
 
-  if (!startDate || !endDate) {
-    return "planning";
-  }
+  const endOfDay = new Date(endDate);
+  endOfDay.setHours(23, 59, 59, 999);
 
-  if (endDate < now) {
-    return "completed";
-  }
-
-  if (startDate <= now && endDate >= now) {
-    return "ongoing";
-  }
-
-  if (startDate > now) {
-    return "planning";
-  }
+  if (endOfDay < now) return "completed";
+  if (startDate <= now && endOfDay >= now) return "ongoing";
+  if (startDate > now) return "planning";
 
   return "planning";
 };
