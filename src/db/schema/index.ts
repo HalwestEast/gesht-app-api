@@ -9,3 +9,4 @@ export * from "./comments.ts";
 export * from "./tripsDiary.ts";
 export * from "./removedTrips.ts";
 export * from "./tripImages.ts";
+export * from "./Tripmemberresponsibilities.ts";
