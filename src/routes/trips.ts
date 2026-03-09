@@ -27,13 +27,22 @@ import {
 
 const router = express.Router();
 
+/* NOTE: Static routes must be defined before dynamic routes **/
+
 /** Trips */
 router.get("/trips", authMiddleware, getTrips);
 router.post("/trips", authMiddleware, validate(TripSchema), createTrip);
+
+/** Diary */
+router.get("/trips/diary", authMiddleware, getTripsDiary);
+router.delete("/trips/diary/:diaryId", authMiddleware, deleteDiaryEntry);
+
+/** Trips by ID */
 router.get("/trips/:id", authMiddleware, getTripById);
 router.patch("/trips/:id", authMiddleware, updateTripById);
 router.delete("/trips/:id", authMiddleware, deleteTrip);
 router.post("/trips/:id/leave", authMiddleware, leaveTrip);
+router.post("/trips/:id/diary", authMiddleware, addTripToDiary);
 
 /** Members */
 router.get("/trips/:id/invite-users", authMiddleware, getInviteUsers);
@@ -65,10 +74,5 @@ router.delete(
   authMiddleware,
   removeResponsibility,
 );
-
-/** Diary */
-router.get("/trips/diary", authMiddleware, getTripsDiary);
-router.post("/trips/:id/diary", authMiddleware, addTripToDiary);
-router.delete("/trips/diary/:diaryId", authMiddleware, deleteDiaryEntry);
 
 export default router;

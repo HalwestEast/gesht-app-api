@@ -271,10 +271,6 @@ export const deleteDiaryEntry = async (
     return successResponse(response, {
       message: "Diary entry deleted successfully",
     });
-
-    return successResponse(response, {
-      message: "Diary entry deleted successfully",
-    });
   } catch (err) {
     console.error(err);
     return errorResponse(response, 500, "Failed to delete diary entry");
