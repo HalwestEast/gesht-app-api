@@ -14,6 +14,8 @@ export const user = pgTable("user", {
     .notNull(),
   username: text("username").unique(),
   displayUsername: text("display_username"),
+  bio: text("bio"),
+  location: text("location"),
 });
 
 export const session = pgTable(

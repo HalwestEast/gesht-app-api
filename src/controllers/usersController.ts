@@ -82,3 +82,47 @@ export const findUserByUsername = async (
     return errorResponse(res, 500, "Failed to find user");
   }
 };
+
+/** GET /users/:username/profile - Get public profile of a user by username */
+export const getUserProfile = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const viewerId = String(req.userId);
+  const { username } = req.params;
+
+  if (!username) {
+    return errorResponse(res, 400, "Username is required");
+  }
+
+  try {
+    const foundUser = await db.query.user.findFirst({
+      where: (u, { eq }) => eq(u.username, username.trim().toLowerCase()),
+    });
+
+    if (!foundUser) {
+      return errorResponse(res, 404, "User not found");
+    }
+
+    const follow = await db.query.follows.findFirst({
+      where: (f, { eq, and }) =>
+        and(eq(f.followerId, viewerId), eq(f.followingId, foundUser.id)),
+    });
+
+    return successResponse(res, {
+      id: foundUser.id,
+      name: foundUser.name,
+      username: foundUser.username,
+      displayUsername: foundUser.displayUsername,
+      image: foundUser.image,
+      bio: foundUser.bio,
+      location: foundUser.location,
+      createdAt: foundUser.createdAt,
+      isFollowing: !!follow,
+      isOwnProfile: foundUser.id === viewerId,
+    });
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, 500, "Failed to fetch user profile");
+  }
+};

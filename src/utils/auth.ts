@@ -9,6 +9,20 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg" }),
   emailAndPassword: { enabled: true },
   plugins: [bearer(), username()],
+  user: {
+    additionalFields: {
+      bio: {
+        type: "string",
+        required: false,
+        defaultValue: null,
+      },
+      location: {
+        type: "string",
+        required: false,
+        defaultValue: null,
+      },
+    },
+  },
   session: {
     cookieCache: {
       enabled: true,
