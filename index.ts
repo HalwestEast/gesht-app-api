@@ -11,7 +11,6 @@ import tripImagesRouter from "./src/routes/tripImages.js";
 import discoverUsers from "./src/routes/users.js";
 import notificationsRoutes from "./src/routes/notificationsRouter.js";
 import commentsRouter from "./src/routes/commentsRouter.ts";
-import tagsRoutes from "./src/routes/tags.js";
 import { getMe } from "./src/routes/me.ts";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./src/utils/auth.ts";
