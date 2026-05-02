@@ -57,7 +57,6 @@ app.use(
 app.use("/api/me", authMiddleware, getMe);
 app.use("/api", authMiddleware, commentsRouter);
 app.use("/api", authMiddleware, tripImagesRouter);
-app.use("/api/trips", tagsRoutes);
 app.use("/api", authMiddleware, tripInvitationsRouter);
 app.use("/api/users", authMiddleware, followRouter);
 app.use("/api/users", authMiddleware, discoverUsers);

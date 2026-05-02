@@ -24,6 +24,8 @@ import {
   removeResponsibility,
   updateResponsibility,
 } from "../controllers/Tripresponsibilitiescontroller.ts";
+import { getTripTags, updateTripTags } from "../controllers/tagsController.ts";
+import { createTagsSchema } from "../schemas/createTagsSchema.ts";
 
 const router = express.Router();
 
@@ -36,6 +38,15 @@ router.post("/trips", authMiddleware, validate(TripSchema), createTrip);
 /** Diary */
 router.get("/trips/diary", authMiddleware, getTripsDiary);
 router.delete("/trips/diary/:diaryId", authMiddleware, deleteDiaryEntry);
+
+/** Tags */
+router.get("/:tripId/tags", authMiddleware, getTripTags);
+router.put(
+  "/:tripId/tags",
+  authMiddleware,
+  validate(createTagsSchema),
+  updateTripTags,
+);
 
 /** Trips by ID */
 router.get("/trips/:id", authMiddleware, getTripById);
