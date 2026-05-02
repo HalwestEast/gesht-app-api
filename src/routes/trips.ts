@@ -39,15 +39,6 @@ router.post("/trips", authMiddleware, validate(TripSchema), createTrip);
 router.get("/trips/diary", authMiddleware, getTripsDiary);
 router.delete("/trips/diary/:diaryId", authMiddleware, deleteDiaryEntry);
 
-/** Tags */
-router.get("/:tripId/tags", authMiddleware, getTripTags);
-router.put(
-  "/:tripId/tags",
-  authMiddleware,
-  validate(createTagsSchema),
-  updateTripTags,
-);
-
 /** Trips by ID */
 router.get("/trips/:id", authMiddleware, getTripById);
 router.patch("/trips/:id", authMiddleware, updateTripById);
@@ -86,4 +77,12 @@ router.delete(
   removeResponsibility,
 );
 
+/** Tags */
+router.get("/trips/:tripId/tags", authMiddleware, getTripTags);
+router.put(
+  "/trips/:tripId/tags",
+  authMiddleware,
+  validate(createTagsSchema),
+  updateTripTags,
+);
 export default router;
