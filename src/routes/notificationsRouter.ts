@@ -3,7 +3,6 @@ import {
   getNotifications,
   markNotificationRead,
 } from "../controllers/notificationsController.js";
-import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = Router();
 

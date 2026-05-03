@@ -1,6 +1,5 @@
 import { db } from "../lib/index.ts";
 import { comments } from "../db/schema/comments.ts";
-import { tripMembers } from "../db/schema/tripMembers.ts";
 import { successResponse, errorResponse } from "../utils/responses.ts";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.ts";
 import type { Response } from "express";
@@ -85,7 +84,6 @@ export const updateComment = async (
   const userId = String(req.userId);
   const { content } = req.body as { content: string };
 
-  console.log("Updating comment:", { commentId, userId, content }); // ← Add this
 
   if (!content || !content.trim())
     return errorResponse(res, 400, "Content is required");
@@ -97,7 +95,6 @@ export const updateComment = async (
       .where(and(eq(comments.id, commentId), eq(comments.authorId, userId)))
       .returning();
 
-    console.log("Update result:", updatedComment); // ← Add this
 
     if (!updatedComment)
       return errorResponse(res, 404, "Comment not found or not authorized");
