@@ -1,5 +1,4 @@
 import express from "express";
-import { authMiddleware } from "../middleware/authMiddleware.ts";
 import {
   addTripImage,
   deleteTripImage,
@@ -7,11 +6,7 @@ import {
 
 const router = express.Router();
 
-router.post("/trips/:tripId/images", authMiddleware, addTripImage);
-router.delete(
-  "/trips/:tripId/images/:imageId",
-  authMiddleware,
-  deleteTripImage,
-);
+router.post("/trips/:tripId/images", addTripImage);
+router.delete("/trips/:tripId/images/:imageId", deleteTripImage);
 
 export default router;

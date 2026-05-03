@@ -9,9 +9,9 @@ import {
 
 const router = express.Router();
 
-router.get("/following", authMiddleware, getFollowing);
-router.get("/followers", authMiddleware, getFollowers);
-router.post("/follow", authMiddleware, followUser);
-router.delete("/unfollow", authMiddleware, unfollowUser);
+router.get("/following", getFollowing);
+router.get("/followers", getFollowers);
+router.post("/follow", followUser);
+router.delete("/unfollow", unfollowUser);
 
 export default router;

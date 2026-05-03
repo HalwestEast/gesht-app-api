@@ -7,7 +7,7 @@ import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-router.get("/", authMiddleware, getNotifications);
-router.patch("/:id/read", authMiddleware, markNotificationRead);
+router.get("/", getNotifications);
+router.patch("/:id/read", markNotificationRead);
 
 export default router;

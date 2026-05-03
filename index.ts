@@ -59,7 +59,7 @@ app.use("/api", authMiddleware, tripImagesRouter);
 app.use("/api", authMiddleware, tripInvitationsRouter);
 app.use("/api/users", authMiddleware, followRouter);
 app.use("/api/users", authMiddleware, discoverUsers);
-app.use("/api/notifications", notificationsRoutes);
+app.use("/api/notifications", authMiddleware, notificationsRoutes);
 app.use("/api", authMiddleware, tripsRouter);
 
 /** Global Error Handler Middleware */

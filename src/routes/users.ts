@@ -8,8 +8,8 @@ import {
 
 const router = express.Router();
 
-router.get("/discover", authMiddleware, discoverUsers);
-router.get("/find", authMiddleware, findUserByUsername);
-router.get("/:username/profile", authMiddleware, getUserProfile);
+router.get("/discover", discoverUsers);
+router.get("/find", findUserByUsername);
+router.get("/:username/profile", getUserProfile);
 
 export default router;

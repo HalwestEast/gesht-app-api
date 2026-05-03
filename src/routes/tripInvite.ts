@@ -9,12 +9,12 @@ import {
 const router = express.Router();
 
 /** GET INVITES */
-router.get("/invites", authMiddleware, getInvites);
+router.get("/invites", getInvites);
 
 /** POST Send an invite to a user */
-router.post("/trips/:tripId/invite", authMiddleware, sendInvite);
+router.post("/trips/:tripId/invite", sendInvite);
 
 /** POST Accept or reject an invite */
-router.post("/invites/:inviteId/respond", authMiddleware, respondInvite);
+router.post("/invites/:inviteId/respond", respondInvite);
 
 export default router;
