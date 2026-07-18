@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../lib/index.ts";
 import { bearer, username } from "better-auth/plugins";
+import { seedDemoTrips } from "../seed/seedDemoTrips.ts";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -48,6 +49,19 @@ export const auth = betterAuth({
       secure: isProduction ? true : false,
       httpOnly: true,
       path: "/",
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async (session) => {
+          try {
+            await seedDemoTrips(session.userId);
+          } catch (err) {
+            console.error("[seed] failed:", err);
+          }
+        },
+      },
     },
   },
 });
