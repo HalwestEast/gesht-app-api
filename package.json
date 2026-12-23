@@ -13,7 +13,10 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:drop": "drizzle-kit drop",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:types": "wrangler types"
   },
   "keywords": [],
   "author": "",
@@ -42,6 +45,7 @@
     "@types/node": "^24.6.2",
     "@types/pg": "^8.15.5",
     "drizzle-kit": "^0.31.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   }
 }

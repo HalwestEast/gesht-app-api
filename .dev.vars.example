@@ -1,0 +1,10 @@
+# Copy to .dev.vars for `npm run cf:dev`. Never commit .dev.vars.
+# In production, set each secret with: npx wrangler secret put <NAME>
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
+BETTER_AUTH_URL=http://localhost:8787
+DATABASE_URL=
+BETTER_AUTH_SECRET=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+UPLOADTHING_TOKEN=
