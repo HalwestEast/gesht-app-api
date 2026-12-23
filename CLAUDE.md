@@ -10,6 +10,8 @@ The same app runs in two places, through two entry points that both call `create
 - `index.ts`: Node server (`createApp()` + `app.listen`). Loads `.env` with dotenv.
 - `worker.ts`: Cloudflare Worker (`createApp({ rateLimit: false, requestScopedDb: true })`, bridged with `httpServerHandler` from `cloudflare:node`). Configured in `wrangler.jsonc` (`nodejs_compat`); env comes from Worker vars/secrets, or `.dev.vars` locally (see `.dev.vars.example`).
 
+Production topology: the frontend (`https://gesht.vercel.app`, a Vite SPA on Vercel) forwards `/api/*` to this API with Vercel rewrites, so the browser only talks to the frontend's domain. That's why `BETTER_AUTH_URL` and `FRONTEND_URL` are both the frontend URL, and why the Google OAuth redirect URI is `https://gesht.vercel.app/api/auth/callback/google`.
+
 Code under `src/` must run on both: no native modules, and nothing that does I/O or starts timers at module load.
 
 ## Commands
@@ -45,6 +47,8 @@ Note: `src/lib/index.ts` uses the Neon serverless driver (`drizzle-orm/neon-serv
 5. `errorHandler` (handles `err.isOperational` and Postgres unique violation `23505`).
 
 **Auth** — `src/utils/auth.ts` configures Better Auth with the Drizzle adapter, `bearer()` and `username()` plugins, and extra user fields `bio` / `location`. `authMiddleware` calls `auth.api.getSession` and sets `req.userId` and `req.session`; controllers type `req` as `AuthenticatedRequest`. The Better Auth tables (`user`, `session`, `account`, `verification`) are hand-written in `src/db/schema/user.ts`, so changes to Better Auth plugins/fields must be mirrored there and migrated.
+
+Every user needs a `username`: profiles and user search look users up by it. Email sign-up sends one. For sign-ups without one (Google), `databaseHooks.user.create.before` generates one from the display name (`src/utils/generateUsername.ts`; the email is never used, so it isn't exposed). Rows inserted directly into `user` skip Better Auth hooks and must set `username` themselves (see the demo user in `src/seed/seedDemoTrips.ts`). `npm run db:backfill-usernames [-- --dry-run]` fills in existing rows that have none.
 
 **Database connection** (`src/lib/index.ts`) — `db` is a Proxy. Inside a request that went through `requestScopedDb` (the Worker), it points to that request's own Neon Pool, which is closed when the response ends. Otherwise it points to one shared Pool, created on first use (Node). This is needed because Neon WebSocket connections can't be reused across requests on Workers. Always import `db` from `src/lib/index.ts`, never create a `Pool` at module scope, and don't use `db` after the response has been sent. Interactive `db.transaction()` is used throughout, which is why the `neon-http` driver can't be used.
 

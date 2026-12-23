@@ -20,6 +20,10 @@ import {
 const DEMO_BUDDY = {
   id: "demo-buddy-aria",
   name: "Ari (Travel Buddy)",
+  // Inserted directly (not through Better Auth), so the username hook in
+  // src/utils/auth.ts doesn't run for this user. Set it here instead.
+  username: "ari_travel_buddy",
+  displayUsername: "ari_travel_buddy",
   email: "ari.demo@example.com",
   emailVerified: true,
   image: "https://api.dicebear.com/10.x/notionists/svg?glassesVariant=variant09&eyesVariant=variant01&mouthProbability=81&mouthVariant=variant14&seed=Felix",

@@ -10,12 +10,14 @@
   "observability": {
     "enabled": true
   },
-  // Non-secret settings. Replace the placeholder URLs before deploying.
-  // Locally, `wrangler dev` uses .dev.vars instead (see .dev.vars.example).
+  // Non-secret settings. Locally, `wrangler dev` uses .dev.vars instead (see .dev.vars.example).
+  // The frontend (Vercel) forwards /api/* to this Worker, so the browser only ever sees
+  // gesht.vercel.app. That's why BETTER_AUTH_URL is the frontend URL, not the workers.dev URL:
+  // the Google callback and the login cookies must be on gesht.vercel.app.
   "vars": {
     "NODE_ENV": "production",
-    "FRONTEND_URL": "https://REPLACE-WITH-FRONTEND-DOMAIN",
-    "BETTER_AUTH_URL": "https://gesht-app-api.REPLACE-WITH-SUBDOMAIN.workers.dev"
+    "FRONTEND_URL": "https://gesht.vercel.app",
+    "BETTER_AUTH_URL": "https://gesht.vercel.app"
   }
   // Secrets — set each with `npx wrangler secret put <NAME>`, never put them here:
   // DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, UPLOADTHING_TOKEN

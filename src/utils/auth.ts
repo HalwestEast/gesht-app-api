@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../lib/index.ts";
 import { bearer, username } from "better-auth/plugins";
 import { seedDemoTrips } from "../seed/seedDemoTrips.ts";
+import { generateUniqueUsername } from "./generateUsername.ts";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -52,6 +53,20 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    user: {
+      create: {
+        // Email sign-up sends a username, Google sign-up doesn't. Profiles and
+        // search work by username, so give everyone else one from their name.
+        before: async (user) => {
+          if (typeof user.username === "string" && user.username) return;
+
+          const generated = await generateUniqueUsername(user.name);
+          return {
+            data: { ...user, username: generated, displayUsername: generated },
+          };
+        },
+      },
+    },
     session: {
       create: {
         after: async (session) => {

@@ -16,7 +16,8 @@
     "db:check": "drizzle-kit check",
     "cf:dev": "wrangler dev",
     "cf:deploy": "wrangler deploy",
-    "cf:types": "wrangler types"
+    "cf:types": "wrangler types",
+    "db:backfill-usernames": "tsx --env-file .env src/scripts/backfillUsernames.ts"
   },
   "keywords": [],
   "author": "",
