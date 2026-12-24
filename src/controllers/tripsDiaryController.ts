@@ -19,7 +19,16 @@ export const getTripsDiary = async (
       where: (d, { eq }) => eq(d.userId, userId),
       orderBy: (d, { desc }) => desc(d.addedAt),
       with: {
-        trip: true,
+        trip: {
+          with: {
+            // Only the first photo that was added: it's the trip's cover
+            images: {
+              columns: { url: true },
+              orderBy: (img, { asc }) => [asc(img.createdAt)],
+              limit: 1,
+            },
+          },
+        },
       },
     });
 
@@ -27,6 +36,7 @@ export const getTripsDiary = async (
       id: entry.id,
       tripId: entry.tripId,
       tripName: entry.trip.title,
+      coverImage: entry.trip.images[0]?.url ?? null,
       tripDescription: entry.trip.description,
       destination: entry.trip.destination,
       startDate: entry.trip.startDate,

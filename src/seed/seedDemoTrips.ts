@@ -53,12 +53,7 @@ function daysFromNow(days: number): Date {
 
 const ERBIL_TRIP = {
   title: "🏰 Erbil Heritage Trip (Demo)",
-  description:
-    "A sample trip to show you how the app works! Explore one of the " +
-    "world's oldest continuously inhabited cities, the ancient Citadel, " +
-    "the Qaysari Bazaar, and Kurdish food and hospitality. Check out the " +
-    "tags, members, and comments below, everything here is editable. " +
-    "Feel free to delete this trip and plan your own adventure.",
+  description: "A sample trip. Edit it or delete it.",
   destination: "Erbil (Hewlêr), Kurdistan Region, Iraq",
   destinationLat: 36.19118,
   destinationLng: 44.00919,
@@ -70,11 +65,7 @@ const ERBIL_TRIP = {
 // demonstrates the collaborative planning state.
 const KYOTO_TRIP = {
   title: "⛩️ Kyoto Dream Trip (Demo)",
-  description:
-    "A trip you've joined! Aria invited you and you accepted, now you're " +
-    "planning it together: temples, the Fushimi Inari gates, tea houses, " +
-    "and old streets of Gion. No dates locked in yet, this is where you'd " +
-    "brainstorm with friends before committing.",
+  description: "A sample trip you joined. You can comment and add photos.",
   destination: "Kyoto, Japan",
   destinationLat: 35.0116363,
   destinationLng: 135.7680294,
@@ -85,9 +76,7 @@ const KYOTO_TRIP = {
 // Trip owned by the demo buddy, used to send the new user an invitation.
 const BUDDY_TRIP = {
   title: "🏛️ Rome Long Weekend",
-  description:
-    "The Colosseum at golden hour, pasta in Trastevere, and a coin in the " +
-    "Trevi Fountain. You've been invited, accept to join the planning!",
+  description: "Colosseum, Trastevere and the Trevi Fountain.",
   destination: "Rome, Italy",
   destinationLat: 41.9027835,
   destinationLng: 12.4963655,
@@ -206,19 +195,14 @@ export async function seedDemoTrips(userId: string): Promise<void> {
           .values({
             tripId: erbil.id,
             authorId: DEMO_BUDDY.id,
-            content:
-              "Welcome aboard! 👋 This is what trip comments look like — " +
-              "members can discuss plans right here. Try replying!",
+            content: "Welcome! 👋 Members can discuss the trip here.",
           })
           .returning({ id: comments.id });
 
         await tx.insert(comments).values({
           tripId: erbil.id,
           authorId: DEMO_BUDDY.id,
-          content:
-            "Tip: watch the sunset over the city from the Citadel walls, " +
-            "then tea at Machko Chai Khana and a walk through the Qaysari " +
-            "Bazaar 🫖",
+          content: "Sunset at the Citadel, then tea at Machko? 🫖",
         });
 
         // Mention the new user in the welcome comment
@@ -234,10 +218,7 @@ export async function seedDemoTrips(userId: string): Promise<void> {
         await tx.insert(comments).values({
           tripId: kyoto.id,
           authorId: DEMO_BUDDY.id,
-          content:
-            "So glad you joined! ⛩️ I'm thinking spring for the cherry " +
-            "blossoms along the Philosopher's Path, what dates work for " +
-            "you? Drop your ideas here.",
+          content: "Spring, for the cherry blossoms? Which dates work for you?",
         });
 
         // ------------------------------------------------------------------

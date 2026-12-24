@@ -3,7 +3,7 @@ import { successResponse, errorResponse } from "../utils/responses.js";
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
-import { follows, user as users } from "../db/schema/index.ts";
+import { follows, tripsDiary, user as users } from "../db/schema/index.ts";
 
 /** Usernames are shown as "@name", so people often type the "@". Lowercase like stored usernames. */
 const normalizeUsernameInput = (value: string) =>
@@ -236,6 +236,12 @@ export const getUserProfile = async (
         and(eq(f.followerId, viewerId), eq(f.followingId, foundUser.id)),
     });
 
+    // The trips they've finished and added to their diary
+    const tripCount = await db.$count(
+      tripsDiary,
+      eq(tripsDiary.userId, foundUser.id),
+    );
+
     return successResponse(res, {
       id: foundUser.id,
       name: foundUser.name,
@@ -245,6 +251,7 @@ export const getUserProfile = async (
       bio: foundUser.bio,
       location: foundUser.location,
       createdAt: foundUser.createdAt,
+      tripCount,
       isFollowing: !!follow,
       isOwnProfile: foundUser.id === viewerId,
     });
