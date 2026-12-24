@@ -50,7 +50,8 @@ export const sendInvite = async (
     const trip = await db.query.trips.findFirst({
       where: (t, { eq }) => eq(t.id, tripId),
     });
-    if (!trip) return errorResponse(response, 404, "Trip not found");
+    if (!trip || trip.deletedAt)
+      return errorResponse(response, 404, "Trip not found");
 
     if (trip.createdBy !== inviterId)
       return errorResponse(response, 403, "Not allowed to invite users");

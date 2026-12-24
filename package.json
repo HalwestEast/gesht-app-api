@@ -17,7 +17,8 @@
     "cf:dev": "wrangler dev",
     "cf:deploy": "wrangler deploy",
     "cf:types": "wrangler types",
-    "db:backfill-usernames": "tsx --env-file .env src/scripts/backfillUsernames.ts"
+    "db:backfill-usernames": "tsx --env-file .env src/scripts/backfillUsernames.ts",
+    "db:clean-trip-notifications": "tsx --env-file .env src/scripts/cleanTripNotifications.ts"
   },
   "keywords": [],
   "author": "",

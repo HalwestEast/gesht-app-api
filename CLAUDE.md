@@ -29,6 +29,7 @@ npm run db:generate  # drizzle-kit generate → new SQL migration in drizzle/
 npm run db:migrate   # apply migrations
 npm run db:push      # push schema directly (no migration file)
 npm run db:studio    # Drizzle Studio
+npm run db:clean-trip-notifications [-- --dry-run]  # delete old notifications about deleted/left trips
 ```
 
 There is no test suite and no linter configured.
