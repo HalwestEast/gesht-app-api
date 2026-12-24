@@ -9,10 +9,11 @@ import { DurableObject } from "cloudflare:workers";
  *
  * There is one instance per user, named by user id (`getByName(userId)`), so
  * every tab and device that user has open connects to the same instance.
- * When a notification is created, the API calls `broadcast()` on the
- * recipient's instance, and it sends the message to each of their sockets.
+ * When a notification is created, or a comment changes on one of their trips,
+ * the API calls `broadcast()` on the user's instance, and it sends the message
+ * to each of their sockets.
  *
- * It stores nothing. The notifications themselves are in Postgres.
+ * It stores nothing. The notifications and comments themselves are in Postgres.
  *
  * Sockets are accepted with the Hibernation API (`ctx.acceptWebSocket`):
  * while nothing is being sent, Cloudflare can evict the object from memory

@@ -4,6 +4,11 @@ import { successResponse, errorResponse } from "../utils/responses.ts";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.ts";
 import type { Response } from "express";
 import { eq, and } from "drizzle-orm";
+import {
+  commentRelations,
+  publishCommentDeleted,
+  publishCommentSaved,
+} from "../realtime/liveComments.ts";
 
 // Helper: check if user is member of a trip
 async function isTripMember(userId: string, tripId: number) {
@@ -43,6 +48,10 @@ export const createComment = async (
       })
       .returning();
 
+    if (!newComment) throw new Error("Failed to create comment");
+
+    await publishCommentSaved("comment.created", newComment);
+
     return successResponse(res, newComment, "Comment created");
   } catch (err) {
     console.error(err);
@@ -65,7 +74,8 @@ export const getTripComments = async (
   try {
     const tripComments = await db.query.comments.findMany({
       where: (c, { eq }) => eq(c.tripId, tripId),
-      with: { author: true, mentions: true },
+      with: commentRelations,
+      orderBy: (c, { asc }) => [asc(c.createdAt), asc(c.id)],
     });
 
     return successResponse(res, tripComments);
@@ -99,6 +109,8 @@ export const updateComment = async (
     if (!updatedComment)
       return errorResponse(res, 404, "Comment not found or not authorized");
 
+    await publishCommentSaved("comment.updated", updatedComment);
+
     return successResponse(res, updatedComment, "Comment updated");
   } catch (err) {
     console.error(err);
@@ -115,14 +127,16 @@ export const deleteComment = async (
   const userId = String(req.userId);
 
   try {
-    const result = await db
+    const [deletedComment] = await db
       .delete(comments)
       .where(and(eq(comments.id, commentId), eq(comments.authorId, userId)))
       .returning();
 
-    if (result.length === 0) {
+    if (!deletedComment) {
       return errorResponse(res, 404, "Comment not found or not authorized");
     }
+
+    await publishCommentDeleted(deletedComment);
 
     return successResponse(res, null, "Comment deleted");
   } catch (err) {

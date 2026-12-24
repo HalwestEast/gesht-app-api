@@ -7,7 +7,7 @@
  */
 import { env, waitUntil } from "cloudflare:workers";
 import { verifyLiveTicket } from "../liveTicket.ts";
-import type { LivePublisher } from "../liveNotifications.ts";
+import type { LivePublisher } from "../livePublisher.ts";
 
 /** Where the browser opens the WebSocket: `<url>?ticket=<ticket>`. */
 export const LIVE_NOTIFICATIONS_PATH = "/api/notifications/live";

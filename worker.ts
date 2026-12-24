@@ -1,7 +1,7 @@
 /** Cloudflare Workers entry point (npm run cf:dev / npm run cf:deploy). The Node entry is index.ts. */
 import { handleAsNodeRequest } from "cloudflare:node";
 import { createApp } from "./src/app.ts";
-import { setLivePublisher } from "./src/realtime/liveNotifications.ts";
+import { setLivePublisher } from "./src/realtime/livePublisher.ts";
 import {
   LIVE_NOTIFICATIONS_PATH,
   handleLiveNotificationsSocket,
@@ -16,7 +16,7 @@ const PORT = 3000;
 
 createApp({ rateLimit: false, requestScopedDb: true }).listen(PORT);
 
-// New notifications are pushed to the recipient's NotificationHub.
+// New notifications and comment changes are pushed to each recipient's NotificationHub.
 setLivePublisher(publishToNotificationHub);
 
 export default {
