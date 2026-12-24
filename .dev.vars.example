@@ -3,6 +3,7 @@
 NODE_ENV=development
 FRONTEND_URL=http://localhost:3000
 BETTER_AUTH_URL=http://localhost:8787
+LIVE_NOTIFICATIONS_URL=ws://localhost:8787/api/notifications/live
 DATABASE_URL=
 BETTER_AUTH_SECRET=
 GOOGLE_CLIENT_ID=

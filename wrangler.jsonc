@@ -10,14 +10,25 @@
   "observability": {
     "enabled": true
   },
+  // Live notifications: one NotificationHub per user holds their open WebSockets
+  // (src/realtime/cloudflare/NotificationHub.ts, exported from worker.ts).
+  "durable_objects": {
+    "bindings": [{ "name": "NOTIFICATION_HUB", "class_name": "NotificationHub" }]
+  },
+  // Every change to Durable Object classes (add, rename, delete) needs a NEW entry
+  // here with a new tag. Never edit or remove an entry that has been deployed.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NotificationHub"] }],
   // Non-secret settings. Locally, `wrangler dev` uses .dev.vars instead (see .dev.vars.example).
   // The frontend (Vercel) forwards /api/* to this Worker, so the browser only ever sees
   // gesht.vercel.app. That's why BETTER_AUTH_URL is the frontend URL, not the workers.dev URL:
   // the Google callback and the login cookies must be on gesht.vercel.app.
+  // LIVE_NOTIFICATIONS_URL is the exception: the WebSocket connects to the Worker directly,
+  // because the Vercel rewrite isn't known to forward WebSockets.
   "vars": {
     "NODE_ENV": "production",
     "FRONTEND_URL": "https://gesht.vercel.app",
-    "BETTER_AUTH_URL": "https://gesht.vercel.app"
+    "BETTER_AUTH_URL": "https://gesht.vercel.app",
+    "LIVE_NOTIFICATIONS_URL": "wss://gesht-app-api.halwest-east.workers.dev/api/notifications/live"
   }
   // Secrets — set each with `npx wrangler secret put <NAME>`, never put them here:
   // DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, UPLOADTHING_TOKEN

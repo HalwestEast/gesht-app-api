@@ -4,6 +4,7 @@ import { successResponse, errorResponse } from "../utils/responses.js";
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
+import { publishNotifications } from "../realtime/liveNotifications.ts";
 
 /** GET Following */
 export const getFollowing = async (
@@ -78,6 +79,8 @@ export const followUser = async (req: AuthenticatedRequest, res: Response) => {
     if (existingFollow)
       return errorResponse(res, 400, "Already following this user");
 
+    let followNotifications: { id: number }[] = [];
+
     const result = await db.transaction(async (tx) => {
       const [newFollow] = await tx
         .insert(follows)
@@ -92,17 +95,22 @@ export const followUser = async (req: AuthenticatedRequest, res: Response) => {
       }
 
       // Create notification for the followed user
-      await tx.insert(notifications).values({
-        recipientId: String(followUserId),
-        actorId: String(userId),
-        type: "user_follow",
-        entityType: "user",
-        entityId: userId,
-        isRead: false,
-      });
+      followNotifications = await tx
+        .insert(notifications)
+        .values({
+          recipientId: String(followUserId),
+          actorId: String(userId),
+          type: "user_follow",
+          entityType: "user",
+          entityId: userId,
+          isRead: false,
+        })
+        .returning({ id: notifications.id });
 
       return newFollow;
     });
+
+    await publishNotifications(followNotifications);
 
     return successResponse(res, { data: result });
   } catch (err) {

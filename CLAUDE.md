@@ -8,11 +8,11 @@ Express 5 + TypeScript REST API for a collaborative trip-planning app. PostgreSQ
 
 The same app runs in two places, through two entry points that both call `createApp()` from `src/app.ts`:
 - `index.ts`: Node server (`createApp()` + `app.listen`). Loads `.env` with dotenv.
-- `worker.ts`: Cloudflare Worker (`createApp({ rateLimit: false, requestScopedDb: true })`, bridged with `httpServerHandler` from `cloudflare:node`). Configured in `wrangler.jsonc` (`nodejs_compat`); env comes from Worker vars/secrets, or `.dev.vars` locally (see `.dev.vars.example`).
+- `worker.ts`: Cloudflare Worker (`createApp({ rateLimit: false, requestScopedDb: true })`, bridged with `handleAsNodeRequest` from `cloudflare:node`). Its `fetch` sends `/api/notifications/live` to the live notifications Durable Object and everything else to Express. Configured in `wrangler.jsonc` (`nodejs_compat`); env comes from Worker vars/secrets, or `.dev.vars` locally (see `.dev.vars.example`).
 
 Production topology: the frontend (`https://gesht.vercel.app`, a Vite SPA on Vercel) forwards `/api/*` to this API with Vercel rewrites, so the browser only talks to the frontend's domain. That's why `BETTER_AUTH_URL` and `FRONTEND_URL` are both the frontend URL, and why the Google OAuth redirect URI is `https://gesht.vercel.app/api/auth/callback/google`.
 
-Code under `src/` must run on both: no native modules, and nothing that does I/O or starts timers at module load.
+Code under `src/` must run on both: no native modules, and nothing that does I/O or starts timers at module load. The one exception is `src/realtime/cloudflare/`, which imports `cloudflare:*` modules and must only be imported from `worker.ts`.
 
 ## Commands
 
@@ -33,7 +33,7 @@ npm run db:studio    # Drizzle Studio
 
 There is no test suite and no linter configured.
 
-Env vars used: `DATABASE_URL`, `FRONTEND_URL` (CORS origin + Better Auth trusted origin), `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PORT`, `NODE_ENV`. Better Auth and UploadThing also read their own secrets from the environment (e.g. `BETTER_AUTH_SECRET`, `UPLOADTHING_TOKEN`).
+Env vars used: `DATABASE_URL`, `FRONTEND_URL` (CORS origin + Better Auth trusted origin + allowed WebSocket origin), `BETTER_AUTH_URL`, `LIVE_NOTIFICATIONS_URL` (the Worker's own `wss://…/api/notifications/live`; unset = live notifications off), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PORT`, `NODE_ENV`. Better Auth and UploadThing also read their own secrets from the environment (e.g. `BETTER_AUTH_SECRET`, `UPLOADTHING_TOKEN`).
 
 Note: `src/lib/index.ts` uses the Neon serverless driver (`drizzle-orm/neon-serverless` + `@neondatabase/serverless` Pool, which talks over WebSockets). The Postgres in `docker-compose.yml` is plain Postgres, so pointing `DATABASE_URL` at it will not work with this driver without changes.
 
@@ -61,6 +61,14 @@ Every user needs a `username`: profiles and user search look users up by it. Ema
 - **Permissions:** a user can manage a trip if they are `trips.createdBy` or have `trip_members.role === "admin"`. Creating a trip also inserts the creator as an `admin` member. These checks are inlined in each controller.
 - **Three ways a trip leaves a user's list** (all filtered out in `getTrips`): soft delete via `trips.deletedAt` (creator only, also removes members/invites/notifications), per-user hide via `removed_trips`, and per-user archive into `trips_diary`. Adding to the diary clears a `removed_trips` row; deleting a diary entry inserts one.
 - **Notifications are polymorphic** (`type`, `entityType`, `entityId` as text, no FK to the entity). They are inserted inline inside the same `db.transaction` as the action that triggers them (invites, follows, member removal, etc.), and must be deleted manually when the entity goes away (see `deleteTrip`).
+
+**Live notifications** (`src/realtime/`) — pushes new notifications to online users over WebSockets. Postgres stays the source of truth; this only sends a copy.
+- One `NotificationHub` Durable Object per user (`getByName(userId)`, binding `NOTIFICATION_HUB`). It holds that user's sockets with the Hibernation API, answers `"ping"` with `"pong"` without waking up, and stores nothing.
+- Connecting: the client calls `POST /api/notifications/live-ticket` (cookie auth, through Vercel) and gets `{ url, ticket, expiresAt }`, then opens `url?ticket=…` directly on the Worker's domain (the cookie isn't sent there, and Vercel rewrites aren't known to forward WebSockets). Tickets are HMAC-signed with `BETTER_AUTH_SECRET` and last 60s (`liveTicket.ts`). The Worker also checks `Origin === FRONTEND_URL`.
+- Sending: any code that inserts notifications must add `.returning({ id: notifications.id })` and call `publishNotifications(rows)` from `liveNotifications.ts` **after** the transaction commits and **before** responding (it reads `db` to shape the rows like `GET /notifications`). It never throws. Messages are `{ type: "notification.created", data }`.
+- On Node no publisher is set, so `publishNotifications` does nothing and `url` is null. Use `npm run cf:dev` to try live notifications locally.
+- Not live yet: deleted or read notifications (clients see those on their next fetch), and seed notifications.
+- Any change to Durable Object classes needs a new entry in `migrations` in `wrangler.jsonc`; never edit an entry that has been deployed.
 
 **Pagination** — `utils/cursorPagination.ts` provides opaque base64url cursors (`parsePaginationParams`, `decodeCursor`, `buildCursorPage`); fetch `limit + 1` rows to detect the next page. Notifications use it.
 

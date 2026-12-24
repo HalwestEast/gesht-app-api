@@ -12,6 +12,7 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
 import { calculateTripStatus } from "../utils/calculateTripStatus.ts";
+import { publishNotifications } from "../realtime/liveNotifications.ts";
 
 /** GET /trips */
 export const getTrips = async (
@@ -312,6 +313,8 @@ export const createTrip = async (
       );
     }
 
+    let inviteNotifications: { id: number }[] = [];
+
     const newTrip = await db.transaction(async (tx) => {
       const [insertedTrip] = await tx
         .insert(trips)
@@ -365,21 +368,26 @@ export const createTrip = async (
             });
 
           // Create notifications for invited users
-          await tx.insert(notifications).values(
-            insertedInvites.map((invite) => ({
-              recipientId: invite.invitedUserId,
-              actorId: creatorId,
-              type: "trip_invite",
-              entityType: "trip_invitation",
-              entityId: String(invite.id),
-              isRead: false,
-            })),
-          );
+          inviteNotifications = await tx
+            .insert(notifications)
+            .values(
+              insertedInvites.map((invite) => ({
+                recipientId: invite.invitedUserId,
+                actorId: creatorId,
+                type: "trip_invite",
+                entityType: "trip_invitation",
+                entityId: String(invite.id),
+                isRead: false,
+              })),
+            )
+            .returning({ id: notifications.id });
         }
       }
 
       return insertedTrip;
     });
+
+    await publishNotifications(inviteNotifications);
 
     return successResponse(response, { data: newTrip });
   } catch (err) {
@@ -646,14 +654,19 @@ export const removeTripMember = async (
       .where(and(eq(tripInvitations.tripId, tripId)));
 
     // Create notification for the removed user
-    await db.insert(notifications).values({
-      recipientId: memberIdToRemove,
-      actorId: userId,
-      type: "trip_member_removed",
-      entityType: "trip",
-      entityId: String(tripId),
-      isRead: false,
-    });
+    const created = await db
+      .insert(notifications)
+      .values({
+        recipientId: memberIdToRemove,
+        actorId: userId,
+        type: "trip_member_removed",
+        entityType: "trip",
+        entityId: String(tripId),
+        isRead: false,
+      })
+      .returning({ id: notifications.id });
+
+    await publishNotifications(created);
 
     return successResponse(response, {
       message: "Member removed successfully",
@@ -816,14 +829,19 @@ export const leaveTrip = async (
       );
 
     // Create notification for the trip creator
-    await db.insert(notifications).values({
-      recipientId: trip.createdBy,
-      actorId: userId,
-      type: "trip_member_left",
-      entityType: "trip",
-      entityId: String(tripId),
-      isRead: false,
-    });
+    const created = await db
+      .insert(notifications)
+      .values({
+        recipientId: trip.createdBy,
+        actorId: userId,
+        type: "trip_member_left",
+        entityType: "trip",
+        entityId: String(tripId),
+        isRead: false,
+      })
+      .returning({ id: notifications.id });
+
+    await publishNotifications(created);
 
     return successResponse(response, {
       message: "You have successfully left the trip",

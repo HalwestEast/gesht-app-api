@@ -10,6 +10,7 @@ import { successResponse, errorResponse } from "../utils/responses.js";
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
+import { publishNotifications } from "../realtime/liveNotifications.ts";
 
 /** GET /invites - List pending invites for logged-in user */
 export const getInvites = async (
@@ -74,6 +75,8 @@ export const sendInvite = async (
     if (existingInvite)
       return errorResponse(response, 400, "User is already invited");
 
+    let inviteNotifications: { id: number }[] = [];
+
     const result = await db.transaction(async (tx) => {
       const [newInvite] = await tx
         .insert(tripInvitations)
@@ -90,17 +93,22 @@ export const sendInvite = async (
       }
 
       // Create notification for the invited user
-      await tx.insert(notifications).values({
-        recipientId: invitedUserId,
-        actorId: inviterId,
-        type: "trip_invite",
-        entityType: "trip_invitation",
-        entityId: String(newInvite.id),
-        isRead: false,
-      });
+      inviteNotifications = await tx
+        .insert(notifications)
+        .values({
+          recipientId: invitedUserId,
+          actorId: inviterId,
+          type: "trip_invite",
+          entityType: "trip_invitation",
+          entityId: String(newInvite.id),
+          isRead: false,
+        })
+        .returning({ id: notifications.id });
 
       return newInvite;
     });
+
+    await publishNotifications(inviteNotifications);
 
     return successResponse(response, { data: result });
   } catch (err) {
@@ -130,6 +138,8 @@ export const respondInvite = async (
 
     if (invite.invitedUserId !== userId)
       return errorResponse(response, 403, "Not allowed to respond");
+
+    let joinedNotifications: { id: number }[] = [];
 
     const updatedInvite = await db.transaction(async (tx) => {
       const updated = await tx
@@ -190,18 +200,21 @@ export const respondInvite = async (
 
         // Create notifications for all other members (excluding the one who just joined)
         if (trip && joiningUser && otherMembers.length > 0) {
-          await tx.insert(notifications).values(
-            otherMembers
-              .filter((member) => member.userId !== userId) // Filter out the joining user
-              .map((member) => ({
-                recipientId: member.userId,
-                type: "trip_member_joined",
-                entityType: "trip",
-                actorId: userId,
-                entityId: String(invite.tripId),
-                isRead: false,
-              })),
-          );
+          joinedNotifications = await tx
+            .insert(notifications)
+            .values(
+              otherMembers
+                .filter((member) => member.userId !== userId) // Filter out the joining user
+                .map((member) => ({
+                  recipientId: member.userId,
+                  type: "trip_member_joined",
+                  entityType: "trip",
+                  actorId: userId,
+                  entityId: String(invite.tripId),
+                  isRead: false,
+                })),
+            )
+            .returning({ id: notifications.id });
         }
       }
 
@@ -219,6 +232,8 @@ export const respondInvite = async (
 
       return updated[0];
     });
+
+    await publishNotifications(joinedNotifications);
 
     return successResponse(response, { data: updatedInvite });
   } catch (err) {

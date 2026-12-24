@@ -1,10 +1,33 @@
 /** Cloudflare Workers entry point (npm run cf:dev / npm run cf:deploy). The Node entry is index.ts. */
-import { httpServerHandler } from "cloudflare:node";
+import { handleAsNodeRequest } from "cloudflare:node";
 import { createApp } from "./src/app.ts";
+import { setLivePublisher } from "./src/realtime/liveNotifications.ts";
+import {
+  LIVE_NOTIFICATIONS_PATH,
+  handleLiveNotificationsSocket,
+  publishToNotificationHub,
+} from "./src/realtime/cloudflare/liveConnections.ts";
 
-// Virtual port: it only connects app.listen() to httpServerHandler below.
+// Durable Object classes must be exported from the main module (see wrangler.jsonc).
+export { NotificationHub } from "./src/realtime/cloudflare/NotificationHub.ts";
+
+// Virtual port: it only connects app.listen() to handleAsNodeRequest below.
 const PORT = 3000;
 
 createApp({ rateLimit: false, requestScopedDb: true }).listen(PORT);
 
-export default httpServerHandler({ port: PORT });
+// New notifications are pushed to the recipient's NotificationHub.
+setLivePublisher(publishToNotificationHub);
+
+export default {
+  fetch(request, env, ctx) {
+    // Live notification sockets skip Express: a Worker request can't keep a
+    // connection open for later requests to write to, so the user's Durable
+    // Object takes it over.
+    if (new URL(request.url).pathname === LIVE_NOTIFICATIONS_PATH) {
+      return handleLiveNotificationsSocket(request, env);
+    }
+
+    return handleAsNodeRequest(PORT, request, env, ctx);
+  },
+} satisfies ExportedHandler<Env>;
