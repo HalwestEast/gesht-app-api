@@ -60,8 +60,8 @@ const ERBIL_TRIP = {
     "tags, members, and comments below, everything here is editable. " +
     "Feel free to delete this trip and plan your own adventure.",
   destination: "Erbil (Hewlêr), Kurdistan Region, Iraq",
-  destinationLat: "36.1911800",
-  destinationLng: "44.0091900",
+  destinationLat: 36.19118,
+  destinationLng: 44.00919,
   startDate: daysFromNow(21),
   endDate: daysFromNow(26),
 };
@@ -76,8 +76,8 @@ const KYOTO_TRIP = {
     "and old streets of Gion. No dates locked in yet, this is where you'd " +
     "brainstorm with friends before committing.",
   destination: "Kyoto, Japan",
-  destinationLat: "35.0116363",
-  destinationLng: "135.7680294",
+  destinationLat: 35.0116363,
+  destinationLng: 135.7680294,
   startDate: null,
   endDate: null,
 };
@@ -89,8 +89,8 @@ const BUDDY_TRIP = {
     "The Colosseum at golden hour, pasta in Trastevere, and a coin in the " +
     "Trevi Fountain. You've been invited, accept to join the planning!",
   destination: "Rome, Italy",
-  destinationLat: "41.9027835",
-  destinationLng: "12.4963655",
+  destinationLat: 41.9027835,
+  destinationLng: 12.4963655,
   startDate: daysFromNow(45),
   endDate: daysFromNow(48),
 };

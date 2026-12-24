@@ -348,6 +348,8 @@ export const createTrip = async (
     const {
       title,
       destination,
+      destinationLat,
+      destinationLng,
       description,
       startDate,
       endDate,
@@ -374,6 +376,8 @@ export const createTrip = async (
           title,
           description,
           destination,
+          destinationLat,
+          destinationLng,
           startDate: parsedStartDate,
           endDate: parsedEndDate,
           createdBy: creatorId,
@@ -456,8 +460,16 @@ export const updateTripById = async (
   const tripId = Number(request.params.id);
   const userId = String(request.userId);
 
-  const { title, destination, description, startDate, endDate, cancel } =
-    request.body;
+  const {
+    title,
+    destination,
+    destinationLat,
+    destinationLng,
+    description,
+    startDate,
+    endDate,
+    cancel,
+  } = request.body;
 
   if (isNaN(tripId)) {
     return errorResponse(response, 400, "Invalid trip ID");
@@ -494,6 +506,11 @@ export const updateTripById = async (
 
     if (title !== undefined) updateData.title = title;
     if (destination !== undefined) updateData.destination = destination;
+    // TripPinSchema makes sure these two are sent together. null removes the pin.
+    if (destinationLat !== undefined)
+      updateData.destinationLat = destinationLat;
+    if (destinationLng !== undefined)
+      updateData.destinationLng = destinationLng;
     if (description !== undefined) updateData.description = description;
 
     if (startDate !== undefined) {

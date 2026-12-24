@@ -28,8 +28,18 @@ export const trips = pgTable("trips", {
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   destination: varchar("destination", { length: 255 }),
-  destinationLat: decimal("destination_lat", { precision: 10, scale: 7 }),
-  destinationLng: decimal("destination_lng", { precision: 10, scale: 7 }),
+  // The trip's map pin: both set or both null (see schemas/tripSchema.ts).
+  // mode "number" because decimals are read as strings by default.
+  destinationLat: decimal("destination_lat", {
+    precision: 10,
+    scale: 7,
+    mode: "number",
+  }),
+  destinationLng: decimal("destination_lng", {
+    precision: 10,
+    scale: 7,
+    mode: "number",
+  }),
   startDate: timestamp("start_date"),
   endDate: timestamp("end_date"),
   createdBy: text("created_by")

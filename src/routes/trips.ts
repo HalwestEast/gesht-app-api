@@ -1,6 +1,6 @@
 import express from "express";
 import { validate } from "../middleware/validate.js";
-import { TripSchema } from "../schemas/tripSchema.js";
+import { TripPinSchema, TripSchema } from "../schemas/tripSchema.js";
 import {
   createTrip,
   deleteTrip,
@@ -40,7 +40,7 @@ router.delete("/trips/diary/:diaryId", deleteDiaryEntry);
 
 /** Trips by ID */
 router.get("/trips/:id", getTripById);
-router.patch("/trips/:id", updateTripById);
+router.patch("/trips/:id", validate(TripPinSchema), updateTripById);
 router.delete("/trips/:id", deleteTrip);
 router.post("/trips/:id/leave", leaveTrip);
 router.post("/trips/:id/diary", addTripToDiary);
