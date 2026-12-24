@@ -128,11 +128,18 @@ export const getTrips = async (
           },
           columns: { id: true, role: true },
         },
+        // Only the first photo that was added: it's the trip's cover
+        images: {
+          columns: { url: true },
+          orderBy: (img, { asc }) => [asc(img.createdAt)],
+          limit: 1,
+        },
       },
     });
 
-    const tripsWithStatus = userTrips.map((trip) => ({
+    const tripsWithStatus = userTrips.map(({ images, ...trip }) => ({
       ...trip,
+      coverImage: images[0]?.url ?? null,
       status: calculateTripStatus(
         trip.startDate ?? null,
         trip.endDate ?? null,
@@ -320,6 +327,9 @@ export const getTripById = async (
 
     const tripWithStatus = {
       ...result,
+      // The same photo as in getTrips: images are newest first here, so the
+      // first one that was added is at the end
+      coverImage: result.images.at(-1)?.url ?? null,
       members: membersWithRatings,
       status: calculateTripStatus(
         result.startDate ?? null,
