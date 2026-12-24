@@ -1,4 +1,4 @@
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, or, inArray } from "drizzle-orm";
 import {
   trips,
   tripMembers,
@@ -13,6 +13,58 @@ import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
 import { calculateTripStatus } from "../utils/calculateTripStatus.ts";
 import { publishNotifications } from "../realtime/liveNotifications.ts";
+
+/** The `tx` that db.transaction() passes to its callback */
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Deletes the notifications `userId` has about `tripId`: the ones about the
+ * trip itself (someone joined, left…) and the one about their invitation to
+ * it. Used when someone stops being part of a trip, so their activity feed
+ * doesn't keep pointing at a trip they can no longer open.
+ *
+ * It finds the invitation notifications through their invitation, so call it
+ * before deleting that invitation.
+ */
+async function deleteTripNotificationsFor(
+  tx: Transaction,
+  userId: string,
+  tripId: number,
+) {
+  const invitations = await tx
+    .select({ id: tripInvitations.id })
+    .from(tripInvitations)
+    .where(
+      and(
+        eq(tripInvitations.tripId, tripId),
+        eq(tripInvitations.invitedUserId, userId),
+      ),
+    );
+
+  const aboutTheTrip = and(
+    eq(notifications.entityType, "trip"),
+    eq(notifications.entityId, String(tripId)),
+  );
+  const aboutTheirInvitation =
+    invitations.length > 0
+      ? and(
+          eq(notifications.entityType, "trip_invitation"),
+          inArray(
+            notifications.entityId,
+            invitations.map((invitation) => String(invitation.id)),
+          ),
+        )
+      : undefined;
+
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.recipientId, userId),
+        or(aboutTheTrip, aboutTheirInvitation),
+      ),
+    );
+}
 
 /** GET /trips */
 export const getTrips = async (
@@ -639,32 +691,44 @@ export const removeTripMember = async (
       return errorResponse(response, 400, "Cannot remove the trip creator");
     }
 
-    // Delete the member
-    await db
-      .delete(tripMembers)
-      .where(
-        and(
-          eq(tripMembers.tripId, tripId),
-          eq(tripMembers.userId, memberIdToRemove),
-        ),
-      );
+    const created = await db.transaction(async (tx) => {
+      await tx
+        .delete(tripMembers)
+        .where(
+          and(
+            eq(tripMembers.tripId, tripId),
+            eq(tripMembers.userId, memberIdToRemove),
+          ),
+        );
 
-    await db
-      .delete(tripInvitations)
-      .where(and(eq(tripInvitations.tripId, tripId)));
+      // Their notifications about this trip would only lead to a trip they
+      // can no longer open
+      await deleteTripNotificationsFor(tx, memberIdToRemove, tripId);
 
-    // Create notification for the removed user
-    const created = await db
-      .insert(notifications)
-      .values({
-        recipientId: memberIdToRemove,
-        actorId: userId,
-        type: "trip_member_removed",
-        entityType: "trip",
-        entityId: String(tripId),
-        isRead: false,
-      })
-      .returning({ id: notifications.id });
+      // Delete their invitation (only theirs), so they can be invited again
+      await tx
+        .delete(tripInvitations)
+        .where(
+          and(
+            eq(tripInvitations.tripId, tripId),
+            eq(tripInvitations.invitedUserId, memberIdToRemove),
+          ),
+        );
+
+      // Tell them they were removed: the one notification about this trip
+      // they keep, so it doesn't just vanish from their trips
+      return tx
+        .insert(notifications)
+        .values({
+          recipientId: memberIdToRemove,
+          actorId: userId,
+          type: "trip_member_removed",
+          entityType: "trip",
+          entityId: String(tripId),
+          isRead: false,
+        })
+        .returning({ id: notifications.id });
+    });
 
     await publishNotifications(created);
 
@@ -821,25 +885,31 @@ export const leaveTrip = async (
       );
     }
 
-    // Remove the member from the trip
-    await db
-      .delete(tripMembers)
-      .where(
-        and(eq(tripMembers.tripId, tripId), eq(tripMembers.userId, userId)),
-      );
+    const created = await db.transaction(async (tx) => {
+      // Remove the member from the trip
+      await tx
+        .delete(tripMembers)
+        .where(
+          and(eq(tripMembers.tripId, tripId), eq(tripMembers.userId, userId)),
+        );
 
-    // Create notification for the trip creator
-    const created = await db
-      .insert(notifications)
-      .values({
-        recipientId: trip.createdBy,
-        actorId: userId,
-        type: "trip_member_left",
-        entityType: "trip",
-        entityId: String(tripId),
-        isRead: false,
-      })
-      .returning({ id: notifications.id });
+      // Their notifications about this trip would only lead to a trip they
+      // can no longer open
+      await deleteTripNotificationsFor(tx, userId, tripId);
+
+      // Create notification for the trip creator
+      return tx
+        .insert(notifications)
+        .values({
+          recipientId: trip.createdBy,
+          actorId: userId,
+          type: "trip_member_left",
+          entityType: "trip",
+          entityId: String(tripId),
+          isRead: false,
+        })
+        .returning({ id: notifications.id });
+    });
 
     await publishNotifications(created);
 
