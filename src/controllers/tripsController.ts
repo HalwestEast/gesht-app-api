@@ -2,6 +2,7 @@ import { eq, and, ne, or, inArray } from "drizzle-orm";
 import {
   trips,
   tripMembers,
+  tripMemberResponsibilities,
   tripInvitations,
   notifications,
   removedTrips,
@@ -16,6 +17,26 @@ import { publishNotifications } from "../realtime/liveNotifications.ts";
 
 /** The `tx` that db.transaction() passes to its callback */
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Deletes the roles (Driver, Cooking…) `userId` has in `tripId`. Used when
+ * someone stops being part of a trip: those rows belong to the person and the
+ * trip, not to the membership, so they would stay behind.
+ */
+async function deleteTripRolesFor(
+  tx: Transaction,
+  userId: string,
+  tripId: number,
+) {
+  await tx
+    .delete(tripMemberResponsibilities)
+    .where(
+      and(
+        eq(tripMemberResponsibilities.tripId, tripId),
+        eq(tripMemberResponsibilities.userId, userId),
+      ),
+    );
+}
 
 /**
  * Deletes the notifications `userId` has about `tripId`: the ones about the
@@ -523,27 +544,34 @@ export const updateTripById = async (
       updateData.destinationLng = destinationLng;
     if (description !== undefined) updateData.description = description;
 
+    // An empty date (the form sends "") clears it
     if (startDate !== undefined) {
-      const parsed = new Date(startDate);
-      if (isNaN(parsed.getTime())) {
+      const parsed = startDate ? new Date(startDate) : null;
+      if (parsed && isNaN(parsed.getTime())) {
         return errorResponse(response, 400, "Invalid start date format");
       }
       updateData.startDate = parsed;
     }
 
     if (endDate !== undefined) {
-      const parsed = new Date(endDate);
-      if (isNaN(parsed.getTime())) {
+      const parsed = endDate ? new Date(endDate) : null;
+      if (parsed && isNaN(parsed.getTime())) {
         return errorResponse(response, 400, "Invalid end date format");
       }
       updateData.endDate = parsed;
     }
 
-    // Validate final date logic
-    const finalStartDate =
-      updateData.startDate ?? existingTrip.startDate ?? null;
+    // Validate final date logic. `null` is a cleared date, so it must not
+    // fall back to the saved one.
+    const finalStartDate: Date | null =
+      updateData.startDate !== undefined
+        ? updateData.startDate
+        : existingTrip.startDate;
 
-    const finalEndDate = updateData.endDate ?? existingTrip.endDate ?? null;
+    const finalEndDate: Date | null =
+      updateData.endDate !== undefined
+        ? updateData.endDate
+        : existingTrip.endDate;
 
     if (finalStartDate && finalEndDate && finalEndDate < finalStartDate) {
       return errorResponse(
@@ -727,6 +755,8 @@ export const removeTripMember = async (
             eq(tripMembers.userId, memberIdToRemove),
           ),
         );
+
+      await deleteTripRolesFor(tx, memberIdToRemove, tripId);
 
       // Their notifications about this trip would only lead to a trip they
       // can no longer open
@@ -919,6 +949,8 @@ export const leaveTrip = async (
         .where(
           and(eq(tripMembers.tripId, tripId), eq(tripMembers.userId, userId)),
         );
+
+      await deleteTripRolesFor(tx, userId, tripId);
 
       // Their notifications about this trip would only lead to a trip they
       // can no longer open

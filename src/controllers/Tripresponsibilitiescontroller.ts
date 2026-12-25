@@ -9,6 +9,9 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../middleware/authMiddleware.js";
 import { db } from "../lib/index.ts";
 
+/** A note without spaces around it, or null when there's nothing in it */
+const cleanNotes = (notes: string | null | undefined) => notes?.trim() || null;
+
 /** GET /trips/:id/responsibilities */
 export const getTripResponsibilities = async (
   request: AuthenticatedRequest,
@@ -48,6 +51,8 @@ export const getTripResponsibilities = async (
             columns: { id: true, name: true, email: true, image: true },
           },
         },
+        // Without this, a role moves to the end when its note changes
+        orderBy: (r, { asc }) => [asc(r.createdAt), asc(r.id)],
       },
     );
 
@@ -69,14 +74,6 @@ export const assignResponsibility = async (
 
   if (isNaN(tripId)) {
     return errorResponse(response, 400, "Invalid trip ID");
-  }
-
-  if (!memberId || !responsibility) {
-    return errorResponse(
-      response,
-      400,
-      "memberId and responsibility are required",
-    );
   }
 
   try {
@@ -136,7 +133,7 @@ export const assignResponsibility = async (
         tripId,
         userId: memberId,
         responsibility,
-        notes: notes ?? null,
+        notes: cleanNotes(notes),
       })
       .returning();
 
@@ -239,15 +236,10 @@ export const updateResponsibility = async (
     }
 
     const isCreator = trip.createdBy === userId;
-    const memberRole = trip.members.find((m) => m.userId === userId)?.role;
-    const isAdmin = memberRole === "admin";
+    const membership = trip.members.find((m) => m.userId === userId);
 
-    if (!isCreator && !isAdmin) {
-      return errorResponse(
-        response,
-        403,
-        "You don't have permission to update responsibilities",
-      );
+    if (!isCreator && !membership) {
+      return errorResponse(response, 403, "You don't have access to this trip");
     }
 
     const existing = await db.query.tripMemberResponsibilities.findFirst({
@@ -259,9 +251,21 @@ export const updateResponsibility = async (
       return errorResponse(response, 404, "Responsibility not found");
     }
 
+    // The creator and admins, and also whoever has this role: it's their note
+    const isAdmin = membership?.role === "admin";
+    const isTheirs = existing.userId === userId;
+
+    if (!isCreator && !isAdmin && !isTheirs) {
+      return errorResponse(
+        response,
+        403,
+        "You don't have permission to update responsibilities",
+      );
+    }
+
     const [updated] = await db
       .update(tripMemberResponsibilities)
-      .set({ notes: notes ?? null })
+      .set({ notes: cleanNotes(notes) })
       .where(
         and(
           eq(tripMemberResponsibilities.id, responsibilityId),

@@ -25,6 +25,10 @@ import {
 } from "../controllers/Tripresponsibilitiescontroller.ts";
 import { getTripTags, updateTripTags } from "../controllers/tagsController.ts";
 import { createTagsSchema } from "../schemas/createTagsSchema.ts";
+import {
+  AssignResponsibilitySchema,
+  UpdateResponsibilitySchema,
+} from "../schemas/responsibilitySchema.ts";
 
 const router = express.Router();
 
@@ -52,9 +56,14 @@ router.post("/trips/:tripId/remove", removeTrip);
 
 /** Responsibilities */
 router.get("/trips/:id/responsibilities", getTripResponsibilities);
-router.post("/trips/:id/responsibilities", assignResponsibility);
+router.post(
+  "/trips/:id/responsibilities",
+  validate(AssignResponsibilitySchema),
+  assignResponsibility,
+);
 router.patch(
   "/trips/:id/responsibilities/:responsibilityId",
+  validate(UpdateResponsibilitySchema),
   updateResponsibility,
 );
 router.delete(

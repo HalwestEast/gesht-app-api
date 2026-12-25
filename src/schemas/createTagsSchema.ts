@@ -6,14 +6,12 @@ export const createTagsSchema = z.object({
     .transform((value) => {
       const arr = typeof value === "string" ? value.split(",") : value;
 
+      // Can be empty: that removes all tags
       return [
         ...new Set(
           arr.map((tag) => tag.trim()).filter((tag) => tag.length > 0),
         ),
       ];
-    })
-    .refine((arr) => arr.length > 0, {
-      message: "At least one tag is required",
     }),
 });
 
